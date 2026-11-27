@@ -13,7 +13,7 @@ interface ImpactQuantifierProps {
   impact: ImpactEngineResult;
 }
 
-export const ImpactQuantifier: React.FC<ImpactQuantifierProps> = ({ impact }) => {
+export const ImpactQuantifier: React.FC<ImpactQuantifierProps> = React.memo(({ impact }) => {
   const [scaleMultiplier, setScaleMultiplier] = useState<number>(1); // 1 household, 50 households (apartment), 300 (neighborhood)
 
   return (
@@ -223,4 +223,6 @@ export const ImpactQuantifier: React.FC<ImpactQuantifierProps> = ({ impact }) =>
       </div>
     </section>
   );
-};
+});
+
+ImpactQuantifier.displayName = 'ImpactQuantifier';

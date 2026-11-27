@@ -142,6 +142,7 @@ export default function App() {
       <main
         id="main-content"
         tabIndex={-1}
+        aria-busy={isLoading}
         className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 outline-none"
       >
         {/* Dynamic Status Notification Banner */}
@@ -281,11 +282,11 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 py-6 px-4 text-center text-xs text-slate-500 space-y-1">
-        <p>
+      <footer className="border-t border-slate-900 py-6 px-4 text-center text-xs space-y-1">
+        <p className="text-slate-300 font-medium">
           AeroShield • Severe Winter Smog & Urban Air Pollution Mitigation Assistant
         </p>
-        <p className="text-[11px] text-slate-600">
+        <p className="text-[11px] text-slate-400">
           Powered by WHO 2021 & Berkeley Earth particulate benchmarks + Google Gemini 2.5 Flash structured generative AI.
         </p>
       </footer>

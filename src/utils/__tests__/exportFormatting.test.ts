@@ -1,15 +1,15 @@
 import { describe, it, expect } from 'vitest';
 import { DEFAULT_PRESET, ALL_PRESETS } from '../../data/presets';
-import { CompleteSmogPlan } from '../../types/smog';
+import { generateMarkdownReport, generateJsonReport } from '../exportUtils';
 
 /**
  * Validates that mitigation plans export flawlessly to structured JSON and markdown reports.
  */
 describe('Export Formatting & Report Integrity Engine', () => {
-  const plan: CompleteSmogPlan = DEFAULT_PRESET.plan;
+  const plan = DEFAULT_PRESET.plan;
 
-  it('exports plan to valid structured JSON', () => {
-    const jsonString = JSON.stringify(plan, null, 2);
+  it('exports plan to valid structured JSON using exportUtils', () => {
+    const jsonString = generateJsonReport(plan);
     expect(jsonString).toBeTruthy();
 
     const parsed = JSON.parse(jsonString);
@@ -56,29 +56,10 @@ describe('Export Formatting & Report Integrity Engine', () => {
     }
   });
 
-  it('generates fully formatted markdown without placeholder tokens', () => {
-    const markdown = `# AeroShield Severe Winter Smog & Urban Air Pollution Mitigation Plan
-**Target City / Region:** ${plan.context.cityName}  
-**Persona:** ${plan.context.persona}  
-**Ambient AQI:** ${plan.context.currentAQI} | **Calculated Exposure Score:** ${plan.deterministicAnalysis.exposureScore}/100 (${plan.deterministicAnalysis.vulnerabilityLevel})  
-**Inhaled PM2.5 Dose:** ${plan.deterministicAnalysis.estimatedPm25InhaledMicrogramsPerDay} µg/day (${plan.deterministicAnalysis.baselineComparisonMultiple}x WHO Limit)  
-**Optimal Ventilation Window:** ${plan.routine.optimalOutdoorWindow}  
+  it('generates fully formatted markdown report with all module headings and metrics', () => {
+    const markdown = generateMarkdownReport(plan);
 
-## 1. Low-Emission Daily Routine
-${plan.routine.dailySchedule.map((s) => `- [${s.timeBlock}] ${s.optimizedActivity} (-${s.exposureReductionPct}%)`).join('\n')}
-
-## 2. Indoor Air Quality (IAQ) & DIY Hacks
-${plan.iaq.diyHacks.map((h) => `### ${h.title}\nCost: ${h.estimatedCost} | Removal: ${h.pmReductionEfficiencyPct}%`).join('\n\n')}
-
-## 3. Sustainable Alternatives & Impact Modeling
-- Total Daily PM2.5 Averted: ${plan.impact.totalDailyPmAvertedGrams}g
-- Total Monthly CO2e Averted: ${plan.impact.totalMonthlyCo2eAvertedKg}kg
-
-## 4. Community Playbook & Crisis Simulation
-${plan.crisis.crisisScenarios.map((c) => `### ${c.scenarioName}\nBroadcast: "${c.communityAlertMessage}"`).join('\n\n')}
-`;
-
-    expect(markdown).toContain('AeroShield');
+    expect(markdown).toContain('AeroShield Severe Winter Smog & Urban Air Pollution Mitigation Plan');
     expect(markdown).toContain('Low-Emission Daily Routine');
     expect(markdown).toContain('Indoor Air Quality (IAQ)');
     expect(markdown).toContain('Sustainable Alternatives & Impact Modeling');

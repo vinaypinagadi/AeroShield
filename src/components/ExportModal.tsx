@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Download, Copy, Check, X, FileText, FileCode } from 'lucide-react';
 import { CompleteSmogPlan } from '../types/smog';
+import { generateMarkdownReport, generateJsonReport } from '../utils/exportUtils';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -8,118 +9,48 @@ interface ExportModalProps {
   plan: CompleteSmogPlan;
 }
 
-export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose, plan }) => {
+export const ExportModal: React.FC<ExportModalProps> = React.memo(({ isOpen, onClose, plan }) => {
   const [copiedType, setCopiedType] = useState<'md' | 'json' | null>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Close on Escape key
+  // Close on Escape key & trap focus
   useEffect(() => {
+    if (!isOpen) return;
+
+    // Auto-focus modal close button on open
+    closeButtonRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const firstElement = focusable[0];
+        const lastElement = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement.focus();
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const generateMarkdown = (): string => {
-    return `# AeroShield Severe Winter Smog & Urban Air Pollution Mitigation Plan
-**Target City / Region:** ${plan.context.cityName}  
-**Persona:** ${plan.context.persona}  
-**Ambient AQI:** ${plan.context.currentAQI} | **Calculated Exposure Score:** ${plan.deterministicAnalysis.exposureScore}/100 (${plan.deterministicAnalysis.vulnerabilityLevel})  
-**Inhaled PM2.5 Dose:** ${plan.deterministicAnalysis.estimatedPm25InhaledMicrogramsPerDay} µg/day (${plan.deterministicAnalysis.baselineComparisonMultiple}x WHO Limit)  
-**Optimal Ventilation Window:** ${plan.routine.optimalOutdoorWindow}  
-**Plan Generation Timestamp:** ${new Date(plan.timestamp).toLocaleString()}  
-**Generation Source:** ${plan.source === 'ai_generated' ? 'Google Gemini 2.5 Flash Structured Inference' : 'Verified Clinical Presets'}
-
----
-
-## 1. Low-Emission Daily Routine (Module B)
-**Key Health Benefit:** ${plan.routine.keyHealthBenefit}  
-**Overall Exposure Inhalation Drop:** -${plan.routine.overallExposureReductionPct}%
-
-| Time Block | Category | High-Exposure Habit | Optimized Routine | Inhalation Reduction |
-| :--- | :--- | :--- | :--- | :--- |
-${plan.routine.dailySchedule
-  .map(
-    (item) =>
-      `| ${item.timeBlock} | ${item.category} | ${item.originalActivity} | ${item.optimizedActivity} | -${item.exposureReductionPct}% |`
-  )
-  .join('\n')}
-
----
-
-## 2. Indoor Air Quality (IAQ) & DIY Mitigation Hacks (Module C)
-### DIY Air Purifiers
-${plan.iaq.diyHacks
-  .map(
-    (h) => `### ${h.title} (${h.difficulty} | Cost: ${h.estimatedCost} | Efficiency: ${h.pmReductionEfficiencyPct}% CADR)
-- **Build Time:** ${h.buildTimeMinutes} minutes
-- **Materials:** ${h.materials.join(', ')}
-- **Assembly Steps:**
-${h.steps.map((s, i) => `  ${i + 1}. ${s}`).join('\n')}
-- **Scientific Rationale:** ${h.scientificRationale}
-`
-  )
-  .join('\n')}
-
-### Room-By-Room IAQ Assessment
-${plan.iaq.roomByRoomAssessment
-  .map(
-    (r) => `- **${r.room}** (${r.vulnerabilityLevel} Risk): Source: ${r.mainHazardSource}. Ventilation: ${r.ventilationTimingAdvice}. Action: ${r.immediateAction}`
-  )
-  .join('\n')}
-
-### Critical Protocols
-- **Kitchen Cooking:** ${plan.iaq.criticalCookingProtocol}
-- **Inversion Window Sealing:** ${plan.iaq.inversionSealingGuide}
-
----
-
-## 3. Sustainable Alternatives & Impact Modeling (Module D)
-- **Total Daily PM2.5 Averted:** ${plan.impact.totalDailyPmAvertedGrams} grams/day
-- **Total Monthly CO2e Averted:** ${plan.impact.totalMonthlyCo2eAvertedKg} kg CO2e
-- **Equivalent Cigarettes Averted:** ~${plan.impact.equivalentCigarettesAvertedMonthly} cigs/month
-- **Annual Pulmonary Risk Reduction:** -${plan.impact.annualHealthRiskDropPct}%
-
-### Habit Interventions:
-${plan.impact.comparisons
-  .map(
-    (c) => `- **[${c.category}]** Replace: *"${c.currentHabit}"* → Alternative: *"${c.sustainableAlternative}"*
-  - Daily PM2.5 Averted: ${c.dailyPm25AvertedGrams}g | Monthly CO2e: ${c.monthlyCo2eAvertedKg}kg | Cost: ${c.estimatedCostImpact}
-  - Health Benefit: ${c.healthBenefitSummary}`
-  )
-  .join('\n')}
-
----
-
-## 4. Community Playbook & Crisis Simulation (Module E)
-### Community Action Protocols:
-${plan.crisis.communityPlaybook
-  .map(
-    (cp) => `### ${cp.targetAudience} (Trigger: ${cp.triggerCondition})
-${cp.immediateActionProtocol.map((p) => `- ${p}`).join('\n')}
-- **Long-Term Step:** ${cp.longTermResilienceStep}
-`
-  )
-  .join('\n')}
-
-### Crisis Scenarios Simulated:
-${plan.crisis.crisisScenarios
-  .map(
-    (cs) => `### ${cs.scenarioName} (AQI Spike: ${cs.aqiSpike}+)
-- **Trigger:** ${cs.triggerDesc}
-- **Family Directive:** ${cs.emergencyFamilyGuideline}
-- **Urgent Protocols:**
-${cs.urgentProtocols.map((p) => `  - ${p}`).join('\n')}
-- **Community Alert Broadcast:** "${cs.communityAlertMessage}"
-`
-  )
-  .join('\n')}
-`;
-  };
 
   const handleDownload = (format: 'md' | 'json') => {
     const filename = `aero-shield-smog-plan-${plan.context.cityName.toLowerCase().replace(/\s+/g, '-') || 'plan'}.${format}`;
@@ -127,10 +58,10 @@ ${cs.urgentProtocols.map((p) => `  - ${p}`).join('\n')}
     let mimeType = '';
 
     if (format === 'md') {
-      content = generateMarkdown();
+      content = generateMarkdownReport(plan);
       mimeType = 'text/markdown;charset=utf-8';
     } else {
-      content = JSON.stringify(plan, null, 2);
+      content = generateJsonReport(plan);
       mimeType = 'application/json;charset=utf-8';
     }
 
@@ -146,7 +77,7 @@ ${cs.urgentProtocols.map((p) => `  - ${p}`).join('\n')}
   };
 
   const handleCopy = (format: 'md' | 'json') => {
-    const text = format === 'md' ? generateMarkdown() : JSON.stringify(plan, null, 2);
+    const text = format === 'md' ? generateMarkdownReport(plan) : generateJsonReport(plan);
     navigator.clipboard.writeText(text);
     setCopiedType(format);
     setTimeout(() => setCopiedType(null), 2000);
@@ -159,8 +90,12 @@ ${cs.urgentProtocols.map((p) => `  - ${p}`).join('\n')}
       aria-labelledby="export-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 text-slate-100">
+      <div
+        ref={modalRef}
+        className="relative w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl p-6 text-slate-100"
+      >
         <button
+          ref={closeButtonRef}
           type="button"
           onClick={onClose}
           aria-label="Close export dialog"
@@ -289,4 +224,6 @@ ${cs.urgentProtocols.map((p) => `  - ${p}`).join('\n')}
       </div>
     </div>
   );
-};
+});
+
+ExportModal.displayName = 'ExportModal';

@@ -17,7 +17,7 @@ interface RoutinePlannerProps {
   routine: RoutineEngineResult;
 }
 
-export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ routine }) => {
+export const RoutinePlanner: React.FC<RoutinePlannerProps> = React.memo(({ routine }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
   const categories = ['all', 'Transport', 'Energy/Heating', 'Community Action', 'Indoor Health'];
@@ -172,4 +172,6 @@ export const RoutinePlanner: React.FC<RoutinePlannerProps> = ({ routine }) => {
       </div>
     </section>
   );
-};
+});
+
+RoutinePlanner.displayName = 'RoutinePlanner';

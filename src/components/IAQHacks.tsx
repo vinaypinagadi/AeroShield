@@ -15,7 +15,7 @@ interface IAQHacksProps {
   iaq: IAQEngineResult;
 }
 
-export const IAQHacks: React.FC<IAQHacksProps> = ({ iaq }) => {
+export const IAQHacks: React.FC<IAQHacksProps> = React.memo(({ iaq }) => {
   const [activeTab, setActiveTab] = useState<'diy' | 'rooms' | 'plants' | 'protocols'>('diy');
   const [expandedHackId, setExpandedHackId] = useState<string | null>(
     iaq.diyHacks[0]?.id || null
@@ -415,4 +415,6 @@ export const IAQHacks: React.FC<IAQHacksProps> = ({ iaq }) => {
       )}
     </section>
   );
-};
+});
+
+IAQHacks.displayName = 'IAQHacks';

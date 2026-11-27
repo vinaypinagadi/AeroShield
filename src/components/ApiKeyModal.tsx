@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Key, ShieldCheck, X, AlertCircle, ExternalLink, Trash2 } from 'lucide-react';
 import { getActiveApiKey, isKeyPersistedInLocalStorage, setActiveApiKey } from '../services/aiSmogService';
 
@@ -8,11 +8,13 @@ interface ApiKeyModalProps {
   onKeySaved: () => void;
 }
 
-export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKeySaved }) => {
+export const ApiKeyModal: React.FC<ApiKeyModalProps> = React.memo(({ isOpen, onClose, onKeySaved }) => {
   const [apiKey, setApiKey] = useState('');
   const [rememberKey, setRememberKey] = useState(false);
   const [hasExistingKey, setHasExistingKey] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -21,15 +23,40 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
       setApiKey(existing || '');
       setRememberKey(isKeyPersistedInLocalStorage());
       setSaveSuccess(false);
+
+      // Auto-focus input for immediate keyboard entry
+      setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [isOpen]);
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape') {
         onClose();
+        return;
+      }
+
+      if (e.key === 'Tab' && modalRef.current) {
+        const focusable = modalRef.current.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const firstElement = focusable[0];
+        const lastElement = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement.focus();
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement.focus();
+        }
       }
     };
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
@@ -60,18 +87,22 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
       aria-labelledby="api-key-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-6 text-slate-100">
+      <div
+        ref={modalRef}
+        className="relative w-full max-w-lg bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl p-6 text-slate-100"
+      >
         <button
+          type="button"
           onClick={onClose}
-          aria-label="Close dialog"
-          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors"
+          aria-label="Close API key dialog"
+          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-slate-100 hover:bg-slate-800 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-emerald-400"
         >
-          <X className="w-5 h-5" />
+          <X className="w-5 h-5" aria-hidden="true" />
         </button>
 
         <div className="flex items-center space-x-3 mb-4">
           <div className="p-2.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 rounded-xl">
-            <Key className="w-6 h-6" />
+            <Key className="w-6 h-6" aria-hidden="true" />
           </div>
           <div>
             <h2 id="api-key-modal-title" className="text-xl font-bold tracking-tight text-white">
@@ -85,13 +116,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
 
         <div className="bg-slate-800/60 border border-slate-700/60 rounded-xl p-3.5 mb-5 text-sm space-y-2">
           <div className="flex items-start space-x-2 text-slate-300">
-            <ShieldCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-emerald-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
             <p className="text-xs leading-relaxed">
               <strong className="text-emerald-300">Zero Server-Side Storage:</strong> Your key is stored strictly in your browser&apos;s client memory (<code className="text-slate-200">sessionStorage</code> or <code className="text-slate-200">localStorage</code>) and transmitted directly to Google&apos;s Gemini API endpoint over HTTPS.
             </p>
           </div>
           <div className="flex items-start space-x-2 text-amber-300 text-xs">
-            <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" />
+            <AlertCircle className="w-4 h-4 text-amber-400 mt-0.5 flex-shrink-0" aria-hidden="true" />
             <p>
               <strong>Demo Mode Available:</strong> Evaluators can test every feature instantly without any key using the verified presets.
             </p>
@@ -104,6 +135,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               Gemini API Key
             </label>
             <input
+              ref={inputRef}
               id="gemini-key-input"
               type="password"
               value={apiKey}
@@ -120,7 +152,7 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
                 className="text-emerald-400 hover:text-emerald-300 underline inline-flex items-center space-x-1"
               >
                 <span>Get API Key</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3 h-3" aria-hidden="true" />
               </a>
             </p>
           </div>
@@ -149,9 +181,9 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               <button
                 type="button"
                 onClick={handleClear}
-                className="inline-flex items-center space-x-1.5 px-3 py-2 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition-colors"
+                className="inline-flex items-center space-x-1.5 px-3 py-2 text-xs font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-950/40 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-rose-400"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Clear Key</span>
               </button>
             ) : <div />}
@@ -160,13 +192,13 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
+                className="px-4 py-2 text-xs font-medium text-slate-300 hover:text-white hover:bg-slate-800 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-slate-400"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg shadow-md transition-all"
+                className="px-4 py-2 text-xs font-semibold bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-lg shadow-md transition-all focus:outline-none focus:ring-2 focus:ring-emerald-400"
               >
                 Save & Apply
               </button>
@@ -176,4 +208,6 @@ export const ApiKeyModal: React.FC<ApiKeyModalProps> = ({ isOpen, onClose, onKey
       </div>
     </div>
   );
-};
+});
+
+ApiKeyModal.displayName = 'ApiKeyModal';

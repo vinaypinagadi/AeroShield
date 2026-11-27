@@ -24,7 +24,7 @@ interface NavbarProps {
   onToggleTheme: () => void;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({
+export const Navbar: React.FC<NavbarProps> = React.memo(({
   currentPersona,
   onSelectPersona,
   onOpenApiKeyModal,
@@ -159,4 +159,6 @@ export const Navbar: React.FC<NavbarProps> = ({
       </div>
     </header>
   );
-};
+});
+
+Navbar.displayName = 'Navbar';

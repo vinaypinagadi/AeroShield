@@ -19,7 +19,7 @@ interface CrisisSimulatorProps {
   crisis: CrisisEngineResult;
 }
 
-export const CrisisSimulator: React.FC<CrisisSimulatorProps> = ({ crisis }) => {
+export const CrisisSimulator: React.FC<CrisisSimulatorProps> = React.memo(({ crisis }) => {
   const [selectedScenarioId, setSelectedScenarioId] = useState<string>(
     crisis.crisisScenarios[0]?.id || ''
   );
@@ -269,4 +269,6 @@ export const CrisisSimulator: React.FC<CrisisSimulatorProps> = ({ crisis }) => {
       </div>
     </section>
   );
-};
+});
+
+CrisisSimulator.displayName = 'CrisisSimulator';

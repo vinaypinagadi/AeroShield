@@ -17,6 +17,15 @@ import {
   VentilationType,
 } from '../types/smog';
 import { ALL_PRESETS, DEFAULT_PRESET } from '../data/presets';
+import {
+  BERKELEY_EARTH_CIGARETTE_EQUIV_RATIO,
+  COMMUTE_EXPOSURE_WEIGHTS,
+  INFILTRATION_FACTORS,
+  INVERSION_PEAK_HOURS,
+  PROXIMITY_HAZARD_MULTIPLIERS,
+  TIDAL_BREATHING_RATES,
+  WHO_TOTAL_DAILY_PM25_THRESHOLD_UG,
+} from './constants';
 
 /**
  * Maps AQI value to standardized tier
@@ -128,40 +137,14 @@ export function convertAQIToPm25(aqi: number): number {
  * Commute Inhalation Multipliers based on ventilation, direct exhaust exposure, and breathing rate
  */
 export function getCommuteExposureWeight(method: CommuteMethod): number {
-  switch (method) {
-    case 'walking_cycling':
-      return 1.8; // High tidal volume, heavy physical exertion right beside exhaust
-    case 'two_wheeler_motorcycle':
-      return 1.6; // Direct exposure to tailpipes, low physical exertion
-    case 'public_transit_bus_metro':
-      return 0.8; // Shared cabin, intermittent door openings
-    case 'private_car_ice':
-      return 1.0; // Moderate infiltration, depends on recirculate setting
-    case 'carpool_ev':
-      return 0.65; // Modern cabin filters, zero direct exhaust tailpipe
-    case 'work_from_home':
-      return 0.15; // Minimal outdoor transit exposure
-    default:
-      return 1.0;
-  }
+  return COMMUTE_EXPOSURE_WEIGHTS[method] ?? 1.0;
 }
 
 /**
  * Indoor infiltration factor based on building envelope tightness
  */
 export function getInfiltrationFactor(ventilation: VentilationType): number {
-  switch (ventilation) {
-    case 'natural_drafty':
-      return 0.75; // 75% of outdoor PM penetrates indoors
-    case 'moderately_sealed':
-      return 0.50; // 50% penetration
-    case 'cross_ventilated':
-      return 0.85; // 85% penetration if opened
-    case 'tightly_sealed_hvac':
-      return 0.20; // 20% penetration
-    default:
-      return 0.50;
-  }
+  return INFILTRATION_FACTORS[ventilation] ?? 0.50;
 }
 
 /**
@@ -190,20 +173,7 @@ export function getIndoorHeatingEmissionLoad(heating: HeatingMethod): number {
  * Proximity factor multiplier
  */
 export function getProximityMultiplier(hazard: ProximityHazard): number {
-  switch (hazard) {
-    case 'near_highway':
-      return 1.35; // Black carbon & heavy diesel trucks
-    case 'near_industrial':
-      return 1.40; // Heavy metals, sulfur, VOCs
-    case 'near_agricultural_burn':
-      return 1.50; // Severe organic carbon stubble smoke
-    case 'dense_urban':
-      return 1.15; // High ambient baseline
-    case 'suburban':
-      return 1.0;
-    default:
-      return 1.0;
-  }
+  return PROXIMITY_HAZARD_MULTIPLIERS[hazard] ?? 1.0;
 }
 
 /**
@@ -214,7 +184,7 @@ export function calculateEquivalentCigarettes(pm25MicrogramsInhaled: number): nu
   // Average human inhales ~15 m³ of air per day
   // Concentration = pm25MicrogramsInhaled / 15
   const dailyAvgConcentration = pm25MicrogramsInhaled / 15;
-  const cigarettes = dailyAvgConcentration / 22;
+  const cigarettes = dailyAvgConcentration / BERKELEY_EARTH_CIGARETTE_EQUIV_RATIO;
   return Math.max(0, Math.round(cigarettes * 10) / 10);
 }
 
@@ -231,8 +201,8 @@ export function computeSafeVentilationWindows(
     const middayDilutionAQI = Math.max(50, Math.round(currentAQI * 0.65));
     return [
       {
-        startHour: '12:30',
-        endHour: '15:00',
+        startHour: INVERSION_PEAK_HOURS.optimalSolarWindowStart,
+        endHour: INVERSION_PEAK_HOURS.optimalSolarWindowEnd,
         recommendedAction: 'Rapid 15-minute cross-ventilation through courtyard/leeward windows only',
         reason: 'Maximum solar surface warming breaks nocturnal inversion boundary layer, temporary 35% particulate dilution',
         ambientEstimatedAQI: middayDilutionAQI,
@@ -289,15 +259,19 @@ export function computeExposureAnalysis(
   const indoorHours = Math.max(0, 24 - commuteHours);
 
   // Typical ventilation rate: ~0.6 m³/hour at rest, ~1.8 m³/hour during active commute
-  const commuteBreathingVolume = commuteHours * (input.commuteMethod === 'walking_cycling' ? 1.8 : 1.0);
-  const indoorBreathingVolume = indoorHours * 0.6;
+  const commuteBreathingVolume =
+    commuteHours *
+    (input.commuteMethod === 'walking_cycling'
+      ? TIDAL_BREATHING_RATES.activeOutdoorCommute
+      : TIDAL_BREATHING_RATES.transitPassenger);
+  const indoorBreathingVolume = indoorHours * TIDAL_BREATHING_RATES.restingIndoor;
 
   const inhaledMicrogramsOutdoor = effectiveOutdoorPm25 * commuteBreathingVolume * commuteWeight;
   const inhaledMicrogramsIndoor = estimatedIndoorPm25 * indoorBreathingVolume;
   const totalInhaledMicrograms = Math.round(inhaledMicrogramsOutdoor + inhaledMicrogramsIndoor);
 
   // WHO 24-hour guideline is 15 µg/m³. For 14 m³ breathing = 210 µg total limit.
-  const whoDailyLimitMicrograms = 15 * 14;
+  const whoDailyLimitMicrograms = WHO_TOTAL_DAILY_PM25_THRESHOLD_UG;
   const baselineMultiple = Math.round((totalInhaledMicrograms / whoDailyLimitMicrograms) * 10) / 10;
 
   // Normalized Exposure Score (0 to 100)

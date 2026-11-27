@@ -31,7 +31,7 @@ interface OnboardingFormProps {
   isLoading: boolean;
 }
 
-export const OnboardingForm: React.FC<OnboardingFormProps> = ({
+export const OnboardingForm: React.FC<OnboardingFormProps> = React.memo(({
   initialContext,
   onSubmit,
   onLoadPreset,
@@ -195,7 +195,11 @@ export const OnboardingForm: React.FC<OnboardingFormProps> = ({
               value={formData.currentAQI}
               onChange={(e) => handleChange('currentAQI', Number(e.target.value))}
               aria-label="Ambient Air Quality Index"
-              className="w-full accent-emerald-500 bg-slate-800 h-2 rounded-lg cursor-pointer"
+              aria-valuenow={formData.currentAQI}
+              aria-valuemin={30}
+              aria-valuemax={550}
+              aria-valuetext={`${formData.currentAQI} AQI`}
+              className="w-full accent-emerald-500 bg-slate-800 h-2 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-400"
             />
             <div className="flex justify-between items-center text-[10px] text-slate-400 mt-1 font-mono">
               <span>50 (Good)</span>
@@ -242,7 +246,11 @@ export const OnboardingForm: React.FC<OnboardingFormProps> = ({
               value={formData.temperatureCelsius}
               onChange={(e) => handleChange('temperatureCelsius', Number(e.target.value))}
               aria-label="Ambient surface temperature in Celsius"
-              className="w-full accent-cyan-500 bg-slate-800 h-2 rounded-lg cursor-pointer"
+              aria-valuenow={formData.temperatureCelsius}
+              aria-valuemin={-15}
+              aria-valuemax={35}
+              aria-valuetext={`${formData.temperatureCelsius} degrees Celsius`}
+              className="w-full accent-cyan-500 bg-slate-800 h-2 rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-cyan-400"
             />
             <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
               <span>-15°C (Sub-zero)</span>
@@ -510,4 +518,6 @@ export const OnboardingForm: React.FC<OnboardingFormProps> = ({
       </form>
     </div>
   );
-};
+});
+
+OnboardingForm.displayName = 'OnboardingForm';

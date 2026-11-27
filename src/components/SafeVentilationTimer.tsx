@@ -13,7 +13,7 @@ interface SafeVentilationTimerProps {
   onClose?: () => void;
 }
 
-export const SafeVentilationTimer: React.FC<SafeVentilationTimerProps> = ({
+export const SafeVentilationTimer: React.FC<SafeVentilationTimerProps> = React.memo(({
   safeWindows,
   currentAQI,
   hasInversion,
@@ -243,4 +243,6 @@ export const SafeVentilationTimer: React.FC<SafeVentilationTimerProps> = ({
       </div>
     </div>
   );
-};
+});
+
+SafeVentilationTimer.displayName = 'SafeVentilationTimer';

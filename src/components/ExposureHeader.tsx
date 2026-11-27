@@ -23,7 +23,7 @@ interface ExposureHeaderProps {
   onExploreVentilation: () => void;
 }
 
-export const ExposureHeader: React.FC<ExposureHeaderProps> = ({
+export const ExposureHeader: React.FC<ExposureHeaderProps> = React.memo(({
   context,
   analysis,
   onExploreVentilation,
@@ -243,4 +243,6 @@ export const ExposureHeader: React.FC<ExposureHeaderProps> = ({
       )}
     </section>
   );
-};
+});
+
+ExposureHeader.displayName = 'ExposureHeader';
